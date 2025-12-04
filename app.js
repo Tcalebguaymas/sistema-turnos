@@ -1,53 +1,106 @@
 document.addEventListener('DOMContentLoaded', () => {
     cargarEmpleados();
+
+    // ELEMENTOS DEL DOM
     const modal = document.getElementById('modal-reserva');
-    window.onclick = (e) => { if (e.target == modal) cerrarModal() };
+    const btnCerrar = document.getElementById('btn-cerrar');
+    const selectServicio = document.getElementById('servicio');
 
-    document.getElementById('formulario-reserva').addEventListener('submit', async (e) => {
-        e.preventDefault();
+    // 1. CONFIGURAR BOTONES "RESERVAR"
+    const botonesReservar = document.querySelectorAll('.btn-reservar');
+    botonesReservar.forEach(boton => {
+        boton.addEventListener('click', () => {
+            // Obtenemos qué servicio tocó
+            const servicio = boton.getAttribute('data-servicio');
+            if (servicio) selectServicio.value = servicio;
 
-        const data = {
-            nombre_cliente: document.getElementById('nombre').value,
-            telefono: document.getElementById('telefono').value,
-            email_cliente: document.getElementById('email').value, // <--- EMAIL
-            servicio: document.getElementById('servicio').value,
-            UsuarioId: document.getElementById('empleado').value || null,
-            fecha: document.getElementById('fecha').value,
-            hora: document.getElementById('hora').value
-        };
-
-        try {
-            const res = await fetch('http://localhost:3000/api/turnos', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-            if (res.ok) {
-                alert(`🎉 Turno reservado. Revisa tu correo: ${data.email_cliente}`);
-                cerrarModal();
-                e.target.reset();
-            } else { alert('Error al reservar'); }
-        } catch (error) { alert('Servidor desconectado'); }
+            // ABRIMOS EL MODAL (Agregando clase activo)
+            modal.classList.add('activo');
+        });
     });
+
+    // 2. CONFIGURAR BOTÓN "CANCELAR / CERRAR"
+    if (btnCerrar) {
+        btnCerrar.addEventListener('click', () => {
+            modal.classList.remove('activo');
+        });
+    }
+
+    // 3. CERRAR AL TOCAR EL FONDO OSCURO
+    window.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('activo');
+        }
+    });
+
+    // 4. BOTONES INFO (i)
+    const btnInfo1 = document.getElementById('info-1');
+    const btnInfo2 = document.getElementById('info-2');
+    const btnInfo3 = document.getElementById('info-3');
+
+    if (btnInfo1) btnInfo1.addEventListener('click', () => toggleDesc('desc-1'));
+    if (btnInfo2) btnInfo2.addEventListener('click', () => toggleDesc('desc-2'));
+    if (btnInfo3) btnInfo3.addEventListener('click', () => toggleDesc('desc-3'));
+
+
+    // 5. ENVIAR FORMULARIO
+    const form = document.getElementById('formulario-reserva');
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                nombre_cliente: document.getElementById('nombre').value,
+                telefono: document.getElementById('telefono').value,
+                email_cliente: document.getElementById('email').value,
+                servicio: document.getElementById('servicio').value,
+                UsuarioId: document.getElementById('empleado').value || null,
+                fecha: document.getElementById('fecha').value,
+                hora: document.getElementById('hora').value
+            };
+
+            try {
+                const res = await fetch('http://localhost:3000/api/turnos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    alert(`🎉 ¡Turno reservado!\nTe enviamos un email a ${data.email_cliente}`);
+                    modal.classList.remove('activo'); // Cerramos modal
+                    form.reset(); // Limpiamos campos
+                } else {
+                    alert('Hubo un error al reservar.');
+                }
+            } catch (error) {
+                alert('El servidor parece estar apagado.');
+            }
+        });
+    }
 });
 
+// FUNCIONES EXTRA
 function toggleDesc(id) {
     const el = document.getElementById(id);
-    el.classList.toggle('mostrar');
+    if (el) el.classList.toggle('mostrar');
 }
+
 async function cargarEmpleados() {
     try {
         const res = await fetch('http://localhost:3000/api/empleados-lista');
-        const emps = await res.json();
-        const sel = document.getElementById('empleado');
-        emps.forEach(e => {
-            const opt = document.createElement('option');
-            opt.value = e.id; opt.textContent = e.nombre; sel.appendChild(opt);
-        });
-    } catch (e) { }
+        const empleados = await res.json();
+        const select = document.getElementById('empleado');
+
+        if (select) {
+            select.innerHTML = '<option value="">Cualquiera disponible</option>';
+            empleados.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp.id; opt.textContent = emp.nombre;
+                select.appendChild(opt);
+            });
+        }
+    } catch (e) {
+        console.log('Servidor offline o error al cargar empleados');
+    }
 }
-function abrirModal(s) {
-    document.getElementById('modal-reserva').classList.remove('oculto');
-    if (s) document.getElementById('servicio').value = s;
-}
-function cerrarModal() { document.getElementById('modal-reserva').classList.add('oculto'); }

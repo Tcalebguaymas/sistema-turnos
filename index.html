@@ -15,6 +15,11 @@
     </header>
 
     <main>
+        <div style="margin-bottom: 25px;">
+            <input type="text" placeholder="🔍 Buscar servicio..."
+                style="border-radius: 30px; padding: 12px 20px; width: 100%; box-sizing: border-box; border: 1px solid #ddd;">
+        </div>
+
         <section id="servicios">
             <div class="servicio-row">
                 <div class="servicio-header">
@@ -27,8 +32,9 @@
                             <span class="precio">$ 20.000</span>
                             <span class="duracion">1 hs</span>
                         </div>
-                        <button class="btn-info" onclick="toggleDesc('desc-1')">i</button>
-                        <button class="btn-agendar" onclick="abrirModal('Esmaltado Semipermanente')">Reservar</button>
+                        <button class="btn-info" id="info-1">i</button>
+                        <button class="btn-agendar btn-reservar"
+                            data-servicio="Esmaltado Semipermanente">Reservar</button>
                     </div>
                 </div>
                 <div id="desc-1" class="descripcion-oculta">Limado, cutículas y esmaltado.</div>
@@ -37,7 +43,26 @@
             <div class="servicio-row">
                 <div class="servicio-header">
                     <div class="info-principal">
-                        <h3>Uñas Acrílicas</h3>
+                        <h3>Rubber con Semipermanente</h3>
+                        <span class="etiqueta">Presencial</span>
+                    </div>
+                    <div class="info-precios">
+                        <div class="precio-box">
+                            <span class="precio">$ 21.500</span>
+                            <span class="duracion">1:30 hs</span>
+                        </div>
+                        <button class="btn-info" id="info-2">i</button>
+                        <button class="btn-agendar btn-reservar"
+                            data-servicio="Rubber con Semipermanente">Reservar</button>
+                    </div>
+                </div>
+                <div id="desc-2" class="descripcion-oculta">Nivelación con base Rubber.</div>
+            </div>
+
+            <div class="servicio-row">
+                <div class="servicio-header">
+                    <div class="info-principal">
+                        <h3>Soft Gel</h3>
                         <span class="etiqueta">Presencial</span>
                     </div>
                     <div class="info-precios">
@@ -45,31 +70,31 @@
                             <span class="precio">$ 28.000</span>
                             <span class="duracion">1:30 hs</span>
                         </div>
-                        <button class="btn-info" onclick="toggleDesc('desc-2')">i</button>
-                        <button class="btn-agendar" onclick="abrirModal('Uñas Acrílicas')">Reservar</button>
+                        <button class="btn-info" id="info-3">i</button>
+                        <button class="btn-agendar btn-reservar" data-servicio="Soft Gel">Reservar</button>
                     </div>
                 </div>
-                <div id="desc-2" class="descripcion-oculta">Extensiones duraderas.</div>
+                <div id="desc-3" class="descripcion-oculta">Extensiones Soft Gel.</div>
             </div>
         </section>
 
-        <section id="modal-reserva" class="oculto">
+        <section id="modal-reserva">
             <div class="modal-contenido">
-                <h3>Confirmar Turno</h3>
+                <h3 style="text-align: center;">Confirmar Turno</h3>
                 <form id="formulario-reserva">
-                    <label>Tu Nombre:</label>
+                    <label>Nombre:</label>
                     <input type="text" id="nombre" required placeholder="Nombre completo">
 
-                    <label>Tu Teléfono (WhatsApp):</label>
+                    <label>Teléfono (WhatsApp):</label>
                     <input type="tel" id="telefono" required placeholder="Ej: 11 1234 5678">
 
-                    <label>Tu Email (Para comprobante):</label>
+                    <label>Email:</label>
                     <input type="email" id="email" required placeholder="ejemplo@gmail.com">
 
                     <label>Servicio:</label>
                     <select id="servicio">
                         <option value="Esmaltado Semipermanente">Esmaltado Semipermanente</option>
-                        <option value="Uñas Acrílicas">Uñas Acrílicas</option>
+                        <option value="Rubber con Semipermanente">Rubber con Semipermanente</option>
                         <option value="Soft Gel">Soft Gel</option>
                     </select>
 
@@ -78,17 +103,25 @@
                         <option value="">Cualquiera</option>
                     </select>
 
+                    <label>Fecha y Hora:</label>
                     <div style="display: flex; gap: 10px;">
                         <input type="date" id="fecha" required>
                         <input type="time" id="hora" required>
                     </div>
 
-                    <input type="submit" value="Confirmar">
-                    <button type="button" class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+                    <input type="submit" value="Confirmar Reserva">
+                    <button type="button" id="btn-cerrar" class="btn-cancelar">Cancelar / Cerrar</button>
                 </form>
             </div>
         </section>
     </main>
+
+    <footer>
+        <p>&copy; 2025 Salón de Uñas.</p>
+        <div style="margin-top: 15px;">
+            <a href="login.html" class="link-staff">🔐 Acceso Personal</a>
+        </div>
+    </footer>
     <script src="app.js"></script>
 </body>
 
