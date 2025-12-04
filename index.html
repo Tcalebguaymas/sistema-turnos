@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reserva tu Turno</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <h1>Luce tus uñas</h1>
+        <p>Reserva tu momento de belleza</p>
+    </header>
+
+    <main>
+        <div style="margin-bottom: 25px;">
+            <input type="text" placeholder="🔍 Buscar servicio..." style="border-radius: 30px; padding: 12px 20px;">
+        </div>
+
+        <section id="servicios">
+
+            <div class="servicio-row">
+                <div class="servicio-header">
+                    <div class="info-principal">
+                        <h3>Esmaltado Semipermanente</h3>
+                        <span class="etiqueta">Presencial</span>
+                    </div>
+                    <div class="info-precios">
+                        <div class="precio-box">
+                            <span class="precio">$ 20.000</span>
+                            <span class="duracion">1 hs</span>
+                        </div>
+                        <button class="btn-info" onclick="toggleDesc('desc-1')">i</button>
+                        <button class="btn-agendar" onclick="abrirModal('Esmaltado Semipermanente')">Reservar</button>
+                    </div>
+                </div>
+                <div id="desc-1" class="descripcion-oculta">
+                    <strong>Incluye:</strong> Limado, preparación de cutículas y esmaltado con secado en lámpara UV.
+                    Duración aproximada de 21 días con brillo perfecto.
+                </div>
+            </div>
+
+            <div class="servicio-row">
+                <div class="servicio-header">
+                    <div class="info-principal">
+                        <h3>Rubber con Semipermanente</h3>
+                        <span class="etiqueta">Presencial</span>
+                    </div>
+                    <div class="info-precios">
+                        <div class="precio-box">
+                            <span class="precio">$ 21.500</span>
+                            <span class="duracion">1:30 hs</span>
+                        </div>
+                        <button class="btn-info" onclick="toggleDesc('desc-2')">i</button>
+                        <button class="btn-agendar" onclick="abrirModal('Rubber con Semipermanente')">Reservar</button>
+                    </div>
+                </div>
+                <div id="desc-2" class="descripcion-oculta">
+                    <strong>Incluye:</strong> Nivelación de la uña natural con base Rubber (aporta resistencia) y color
+                    semipermanente a elección. Ideal para uñas débiles.
+                </div>
+            </div>
+
+            <div class="servicio-row">
+                <div class="servicio-header">
+                    <div class="info-principal">
+                        <h3>Soft Gel</h3>
+                        <span class="etiqueta">Presencial</span>
+                    </div>
+                    <div class="info-precios">
+                        <div class="precio-box">
+                            <span class="precio">$ 28.000</span>
+                            <span class="duracion">1:30 hs</span>
+                        </div>
+                        <button class="btn-info" onclick="toggleDesc('desc-3')">i</button>
+                        <button class="btn-agendar" onclick="abrirModal('Soft Gel')">Reservar</button>
+                    </div>
+                </div>
+                <div id="desc-3" class="descripcion-oculta">
+                    <strong>Incluye:</strong> Extensiones completas "Soft Gel" que cubren toda la uña. Son rápidas de
+                    aplicar, ligeras y muy naturales. Incluye esmaltado liso.
+                </div>
+            </div>
+
+        </section>
+
+        <section id="modal-reserva" class="oculto">
+            <div class="modal-contenido">
+                <h3>Confirmar Turno</h3>
+                <form id="formulario-reserva">
+
+                    <label>Tu Nombre:</label>
+                    <input type="text" id="nombre" required placeholder="Nombre completo">
+
+                    <label>Tu Teléfono (WhatsApp):</label>
+                    <input type="tel" id="telefono" required placeholder="Ej: 11 1234 5678">
+
+                    <label>Servicio:</label>
+                    <select id="servicio">
+                        <option value="Esmaltado Semipermanente">Esmaltado Semipermanente</option>
+                        <option value="Rubber con Semipermanente">Rubber con Semipermanente</option>
+                        <option value="Soft Gel">Soft Gel</option>
+                    </select>
+
+                    <label>Profesional (Opcional):</label>
+                    <select id="empleado">
+                        <option value="">Cualquiera disponible</option>
+                    </select>
+
+                    <label>Fecha y Hora:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="date" id="fecha" required>
+                        <input type="time" id="hora" required>
+                    </div>
+
+                    <input type="submit" value="Confirmar Reserva">
+                    <button type="button" class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
