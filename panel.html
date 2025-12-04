@@ -48,29 +48,24 @@
             border-radius: 4px;
         }
 
-        .btn-cancel {
-            background: #dc3545;
-            color: white;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        input,
+        select {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
         }
     </style>
 </head>
 
 <body>
-    <header>
+    <header style="display:flex; justify-content:space-between; align-items:center;">
         <h1 id="saludo">Panel</h1>
         <button onclick="logout()" style="background:#333; color:white;">Salir</button>
     </header>
 
     <div id="admin-panel" class="seccion oculto">
         <h2>Crear Personal</h2>
-        <input id="new-name" placeholder="Nombre">
-        <input id="new-email" placeholder="Email">
+        <input id="new-name" placeholder="Nombre"> <input id="new-email" placeholder="Email">
         <input id="new-pass" type="password" placeholder="Pass">
         <select id="new-rol">
             <option value="empleado">Empleado</option>
@@ -81,14 +76,22 @@
     </div>
 
     <div class="seccion">
-        <h2 id="titulo-lista">Turnos</h2>
+        <h2>📂 Historial de Cliente</h2>
+        <input type="text" id="buscar-tel" placeholder="Teléfono del cliente">
+        <button onclick="buscarHistorial()" style="background:#007bff; color:white;">Buscar</button>
+        <div id="resultado-historial" style="margin-top:15px; padding:10px; background:#f9f9f9;"></div>
+    </div>
+
+    <div class="seccion">
+        <h2>Turnos Activos</h2>
         <table>
             <thead>
                 <tr>
                     <th>Fecha/Hora</th>
                     <th>Cliente</th>
+                    <th>Teléfono</th>
                     <th>Servicio</th>
-                    <th>Asignado a</th>
+                    <th>Asignado</th>
                     <th>Acción</th>
                 </tr>
             </thead>
@@ -111,62 +114,54 @@
 
             let empleados = [];
             if (rol !== 'empleado') {
-                const resEmp = await fetch('http://localhost:3000/api/empleados-lista');
-                empleados = await resEmp.json();
+                const r = await fetch('http://localhost:3000/api/empleados-lista');
+                empleados = await r.json();
             }
 
             const tabla = document.getElementById('tabla-turnos');
             tabla.innerHTML = '';
             turnos.forEach(t => {
-                let asignadoHTML = t.Usuario ? t.Usuario.nombre : 'Sin Asignar';
-
+                let asig = t.Usuario ? t.Usuario.nombre : 'Sin Asignar';
                 if (rol !== 'empleado') {
-                    let opts = `<option value="">-- Sin Asignar --</option>`;
+                    let opts = `<option value="">-- Asignar --</option>`;
                     empleados.forEach(e => {
                         opts += `<option value="${e.id}" ${t.UsuarioId === e.id ? 'selected' : ''}>${e.nombre}</option>`;
                     });
-                    asignadoHTML = `<select onchange="asignar(${t.id}, this.value)">${opts}</select>`;
+                    asig = `<select onchange="asignar(${t.id}, this.value)">${opts}</select>`;
                 }
-
-                tabla.innerHTML += `
-                    <tr>
-                        <td>${t.fecha} ${t.hora}</td>
-                        <td>${t.nombre_cliente}</td>
-                        <td>${t.servicio}</td>
-                        <td>${asignadoHTML}</td>
-                        <td><button class="btn-cancel" onclick="borrar(${t.id})">Cancelar</button></td>
-                    </tr>`;
+                tabla.innerHTML += `<tr>
+                    <td>${t.fecha} ${t.hora}</td><td>${t.nombre_cliente}</td><td>${t.telefono}</td><td>${t.servicio}</td><td>${asig}</td>
+                    <td><button onclick="borrar(${t.id})" style="background:#dc3545; color:white;">X</button></td>
+                </tr>`;
             });
+        }
+
+        async function buscarHistorial() {
+            const tel = document.getElementById('buscar-tel').value;
+            if (!tel) return alert('Ingresa un teléfono');
+            const res = await fetch(`http://localhost:3000/api/historial/${tel}`);
+            const data = await res.json();
+            const div = document.getElementById('resultado-historial');
+            if (data.length === 0) { div.innerHTML = 'No hay historial.'; return; }
+            let html = '<ul>';
+            data.forEach(t => {
+                html += `<li>📅 ${t.fecha}: ${t.servicio} (Atendió: ${t.Usuario ? t.Usuario.nombre : 'Nadie'})</li>`;
+            });
+            div.innerHTML = html + '</ul>';
         }
 
         async function asignar(tid, eid) {
-            await fetch(`http://localhost:3000/api/turnos/${tid}`, {
-                method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ usuarioId: eid })
-            });
-            alert('Asignado!');
+            await fetch(`http://localhost:3000/api/turnos/${tid}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuarioId: eid }) });
+            alert('Asignado');
         }
-
-        async function borrar(id) {
-            if (confirm('¿Borrar turno?')) {
-                await fetch(`http://localhost:3000/api/turnos/${id}`, { method: 'DELETE' });
-                cargar();
-            }
-        }
-
+        async function borrar(id) { if (confirm('¿Borrar?')) { await fetch(`http://localhost:3000/api/turnos/${id}`, { method: 'DELETE' }); cargar(); } }
         async function crearUsuario() {
             await fetch('http://localhost:3000/api/usuarios', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    nombre: document.getElementById('new-name').value,
-                    email: document.getElementById('new-email').value,
-                    password: document.getElementById('new-pass').value,
-                    rol: document.getElementById('new-rol').value
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                    nombre: document.getElementById('new-name').value, email: document.getElementById('new-email').value, password: document.getElementById('new-pass').value, rol: document.getElementById('new-rol').value
                 })
-            });
-            alert('Creado!');
+            }); alert('Usuario creado');
         }
-
         function logout() { localStorage.clear(); window.location.href = 'login.html'; }
         cargar();
     </script>

@@ -3,6 +3,7 @@ const { Sequelize, DataTypes } = require('sequelize');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer'); // Librería de emails
 
 const app = express();
 const port = 3000;
@@ -11,10 +12,20 @@ const SECRET_KEY = 'mi_secreto_super_seguro';
 app.use(express.json());
 app.use(cors());
 
-// CONEXIÓN A BASE DE DATOS (XAMPP)
+// CONEXIÓN A BASE DE DATOS
 const sequelize = new Sequelize('salon_de_unas', 'root', '', {
     host: 'localhost',
     dialect: 'mysql'
+});
+
+// --- CONFIGURACIÓN DE CORREO (GMAIL) ---
+// Aquí ya están puestos tus datos
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: 'tobiasguaymas022@gmail.com', // Tu correo
+        pass: 'Xfry plnc vohz qtah'         // Tu Contraseña de Aplicación
+    }
 });
 
 // --- MODELOS ---
@@ -27,7 +38,8 @@ const Usuario = sequelize.define('Usuario', {
 
 const Turno = sequelize.define('Turno', {
     nombre_cliente: { type: DataTypes.STRING, allowNull: false },
-    telefono: { type: DataTypes.STRING, allowNull: false }, // <--- NUEVO CAMPO OBLIGATORIO
+    telefono: { type: DataTypes.STRING, allowNull: false },
+    email_cliente: { type: DataTypes.STRING, allowNull: false },
     servicio: { type: DataTypes.STRING, allowNull: false },
     fecha: { type: DataTypes.STRING, allowNull: false },
     hora: { type: DataTypes.STRING, allowNull: false },
@@ -52,7 +64,7 @@ app.post('/api/login', async (req, res) => {
     } catch (error) { res.status(500).json({ error: 'Error de servidor' }); }
 });
 
-// Crear Admin (Ejecutar una vez)
+// Crear Admin
 app.get('/api/crear-admin', async (req, res) => {
     try {
         const passwordHash = await bcrypt.hash('admin123', 10);
@@ -61,21 +73,47 @@ app.get('/api/crear-admin', async (req, res) => {
     } catch (e) { res.json({ message: 'El admin ya existe' }); }
 });
 
-// Obtener lista de empleados
+// Lista Empleados
 app.get('/api/empleados-lista', async (req, res) => {
     const empleados = await Usuario.findAll({ where: { rol: 'empleado' }, attributes: ['id', 'nombre'] });
     res.json(empleados);
 });
 
-// Crear Turno (Ahora recibe telefono)
+// CREAR TURNO + ENVIAR EMAIL
 app.post('/api/turnos', async (req, res) => {
     try {
-        const { nombre_cliente, telefono, servicio, fecha, hora, UsuarioId } = req.body;
+        const { nombre_cliente, telefono, email_cliente, servicio, fecha, hora, UsuarioId } = req.body;
         const empleadoAsignado = UsuarioId ? UsuarioId : null;
 
+        // 1. Guardar turno
         const turno = await Turno.create({
-            nombre_cliente, telefono, servicio, fecha, hora, UsuarioId: empleadoAsignado
+            nombre_cliente, telefono, email_cliente, servicio, fecha, hora, UsuarioId: empleadoAsignado
         });
+
+        // 2. Enviar Email
+        const mailOptions = {
+            from: 'Salón de Uñas <tobiasguaymas022@gmail.com>',
+            to: email_cliente,
+            subject: '💅 Turno Confirmado',
+            html: `
+                <div style="font-family: Arial, sans-serif; color: #333;">
+                    <h2>¡Hola ${nombre_cliente}!</h2>
+                    <p>Gracias por reservar con nosotros. Aquí tienes los detalles de tu turno:</p>
+                    <ul>
+                        <li><strong>Servicio:</strong> ${servicio}</li>
+                        <li><strong>Fecha:</strong> ${fecha}</li>
+                        <li><strong>Hora:</strong> ${hora}</li>
+                    </ul>
+                    <p>Si necesitas cancelar, avísanos por WhatsApp.</p>
+                </div>
+            `
+        };
+
+        transporter.sendMail(mailOptions, (err, info) => {
+            if (err) console.log('Error enviando email:', err);
+            else console.log('Email enviado correctamente: ' + info.response);
+        });
+
         res.json({ message: 'Turno creado', turno });
     } catch (error) {
         console.error(error);
@@ -96,34 +134,39 @@ app.get('/api/turnos', async (req, res) => {
     res.json(turnos);
 });
 
-// Asignar Empleado
-app.put('/api/turnos/:id', async (req, res) => {
+// HISTORIAL POR TELÉFONO
+app.get('/api/historial/:telefono', async (req, res) => {
     try {
-        await Turno.update({ UsuarioId: req.body.usuarioId }, { where: { id: req.params.id } });
-        res.json({ message: 'Actualizado' });
-    } catch (error) { res.status(500).json({ error: 'Error al actualizar' }); }
+        const historial = await Turno.findAll({
+            where: { telefono: req.params.telefono },
+            order: [['createdAt', 'DESC']],
+            include: { model: Usuario, attributes: ['nombre'] }
+        });
+        res.json(historial);
+    } catch (error) { res.status(500).json({ error: 'Error historial' }); }
 });
 
-// Cancelar Turno
+// Modificaciones y Usuarios
+app.put('/api/turnos/:id', async (req, res) => {
+    await Turno.update({ UsuarioId: req.body.usuarioId }, { where: { id: req.params.id } });
+    res.json({ message: 'Actualizado' });
+});
+
 app.delete('/api/turnos/:id', async (req, res) => {
     await Turno.destroy({ where: { id: req.params.id } });
     res.json({ message: 'Eliminado' });
 });
 
-// Crear Usuario Interno
 app.post('/api/usuarios', async (req, res) => {
     try {
-        const { nombre, email, password, rol } = req.body;
-        const passwordHash = await bcrypt.hash(password, 10);
-        await Usuario.create({ nombre, email, password: passwordHash, rol });
+        const hash = await bcrypt.hash(req.body.password, 10);
+        await Usuario.create({ ...req.body, password: hash });
         res.json({ message: 'Usuario creado' });
-    } catch (error) { res.status(500).json({ error: error.message }); }
+    } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// INICIO 
-// IMPORTANTE: La primera vez que corras este código nuevo, cambia force: false a force: true
-// para que se cree la columna "telefono". Luego vuelve a ponerlo en false.
+// INICIO
 sequelize.sync({ force: false }).then(() => {
-    console.log('Base de datos sincronizada');
-    app.listen(port, () => console.log(`Servidor corriendo en http://localhost:${port}`));
+    console.log('Base de datos lista');
+    app.listen(port, () => console.log(`Servidor en http://localhost:${port}`));
 });
